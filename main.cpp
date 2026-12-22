@@ -4,7 +4,7 @@
  * Who knows
  */
 
-#if (defined _WIN32 || defined WINDOWS)
+#if defined CATA_WINCURSE // Asciiverse: upstream's Windows window; never defined
 	#include "catacurse.h"
 #else
 	#include <curses.h>
@@ -16,7 +16,6 @@
 #include "options.h"
 #include "mapbuffer.h"
 
-#if !(defined _WIN32 || defined WINDOWS)
 #include <cstdlib>
 #include <string>
 #include <fstream>
@@ -27,6 +26,9 @@
 #ifdef __APPLE__
 #include <mach-o/dyld.h>
 #endif
+#ifdef _WIN32
+#include <direct.h>
+#endif
 
 // Asciiverse: the game reads data/ and writes data/, save/ and a few files
 // in the current folder. When its read-only data sits beside the program
@@ -34,11 +36,21 @@
 // $XDG_STATE_HOME/cataclysm (~/.local/state/cataclysm), or
 // ~/Library/Application Support/cataclysm on macOS. The shipped data files
 // are copied there at every start; the player's own (options.txt,
-// keymap.txt, character templates) are left alone.
+// keymap.txt, character templates) are left alone. On Windows the
+// player's folder is %APPDATA%\cataclysm.
 static std::string exe_dir()
 {
  char buf[PATH_MAX];
-#ifdef __APPLE__
+#if defined _WIN32
+ char *pgm = NULL;
+ if (_get_pgmptr(&pgm) != 0 || !pgm || !*pgm)
+  return "";
+ std::string p(pgm);
+ for (size_t i = 0; i < p.size(); i++)
+  if (p[i] == '\\')
+   p[i] = '/';
+ (void)buf;
+#elif defined __APPLE__
  uint32_t size = sizeof(buf);
  if (_NSGetExecutablePath(buf, &size) != 0)
   return "";
@@ -61,7 +73,11 @@ static void mkdirs(const std::string &path)
 {
  for (size_t i = 1; i <= path.size(); i++) {
   if (i == path.size() || path[i] == '/')
+#ifdef _WIN32
+   _mkdir(path.substr(0, i).c_str());
+#else
    mkdir(path.substr(0, i).c_str(), 0755);
+#endif
  }
 }
 
@@ -79,7 +95,16 @@ static void use_state_folder()
  probe.close();
  const char *home = getenv("HOME");
  std::string state;
-#ifdef __APPLE__
+#if defined _WIN32
+ const char *appdata = getenv("APPDATA");
+ (void)home;
+ if (appdata && *appdata) {
+  state = std::string(appdata) + "/cataclysm";
+  for (size_t i = 0; i < state.size(); i++)
+   if (state[i] == '\\')
+    state[i] = '/';
+ }
+#elif defined __APPLE__
  if (home)
   state = std::string(home) + "/Library/Application Support/cataclysm";
 #else
@@ -103,13 +128,10 @@ static void use_state_folder()
  if (chdir(state.c_str()) != 0)
   return;
 }
-#endif
 
 int main(int argc, char *argv[])
 {
-#if !(defined _WIN32 || defined WINDOWS)
  use_state_folder();
-#endif
  srand(time(NULL));
 
 // ncurses stuff

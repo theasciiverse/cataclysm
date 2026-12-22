@@ -1,6 +1,6 @@
 #include "posix_time.h"
 
-#if (defined _WIN32 || defined __WIN32__) && ! defined __CYGWIN__
+#if (defined _WIN32 || defined __WIN32__) && ! defined __CYGWIN__ && ! defined __MINGW64_VERSION_MAJOR // Asciiverse: MinGW-w64 has both
 int
 nanosleep (const struct timespec *requested_delay,
            struct timespec *remaining_delay)

@@ -6,7 +6,7 @@
 #include <time.h>
 #include <errno.h>
 
-#if (defined _WIN32 || defined __WIN32__) && ! defined __CYGWIN__
+#if (defined _WIN32 || defined __WIN32__) && ! defined __CYGWIN__ && ! defined __MINGW64_VERSION_MAJOR // Asciiverse: MinGW-w64 has both
 /* Windows platforms.  */
 
 #   ifdef __cplusplus
